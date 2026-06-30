@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIA Opportunity Intelligence Engine</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --navy:#1B2A56;
+    --navy-deep:#13204A;
+    --cyan:#00AEEF;
+    --orange:#F47B20;
+    --grey:#F2F2F2;
+    --grey-line:#dfe3ea;
+    --ink:#1d2430;
+    --muted:#5d6679;
+    --green:#1f9d57;
+    --amber:#e8a317;
+    --red:#d4434a;
+    --white:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:var(--grey);
+    line-height:1.5;
+  }
+  /* ---------- Header ---------- */
+  header.app{
+    background:var(--navy);
+    color:#fff;
+    padding:14px 24px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .wordmark{font-weight:700;letter-spacing:.3px;font-size:16px;}
+  .wordmark .sia{color:var(--cyan);}
+  .wordmark .bar{color:var(--orange);margin:0 8px;}
+  .header-tag{font-size:12px;color:#aeb6c9;font-weight:500;}
+
+  .wrap{max-width:880px;margin:0 auto;padding:28px 20px 60px;}
+
+  .lede{color:var(--muted);font-size:15px;margin:6px 0 22px;}
+  .lede strong{color:var(--ink);font-weight:600;}
+
+  /* ---------- Input card ---------- */
+  .card{
+    background:#fff;border:1px solid var(--grey-line);border-radius:14px;
+    padding:0;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,60,.04);
+  }
+  .tabs{display:flex;border-bottom:1px solid var(--grey-line);background:#fbfcfe;}
+  .tab{
+    flex:1;text-align:center;padding:13px 10px;font-size:14px;font-weight:600;
+    color:var(--muted);cursor:pointer;border:none;background:none;
+    border-bottom:3px solid transparent;transition:.15s;
+  }
+  .tab:hover{color:var(--navy);}
+  .tab.active{color:var(--navy);border-bottom-color:var(--cyan);background:#fff;}
+  .panel{padding:20px;display:none;}
+  .panel.active{display:block;}
+
+  textarea#srcText{
+    width:100%;min-height:150px;resize:vertical;padding:12px 14px;
+    border:1px solid var(--grey-line);border-radius:10px;font:inherit;font-size:14px;
+    color:var(--ink);background:#fff;
+  }
+  textarea#srcText:focus, input:focus, .drop:focus{outline:2px solid var(--cyan);outline-offset:1px;}
+
+  .drop{
+    border:1.5px dashed var(--grey-line);border-radius:10px;padding:26px;text-align:center;
+    color:var(--muted);font-size:14px;cursor:pointer;background:#fbfcfe;transition:.15s;
+  }
+  .drop:hover{border-color:var(--cyan);color:var(--navy);}
+  .drop strong{color:var(--navy);}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;}
+
+  .url-row{display:flex;gap:8px;}
+  .url-row input{flex:1;}
+
+  input[type=text],input[type=number],input[type=url]{
+    padding:10px 12px;border:1px solid var(--grey-line);border-radius:9px;font:inherit;font-size:14px;width:100%;
+  }
+  .btn-cyan{
+    background:var(--cyan);color:#fff;border:none;border-radius:9px;padding:10px 16px;
+    font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;
+  }
+  .btn-cyan:hover{filter:brightness(.95);}
+
+  /* ---------- Required fields ---------- */
+  .fields{padding:0 20px 4px;}
+  .fields-title{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:6px 0 10px;font-weight:700;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--ink);}
+  .field .req{color:var(--orange);}
+  .field .opt{color:var(--muted);font-weight:500;}
+
+  .cta-row{padding:18px 20px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .btn-eval{
+    background:var(--orange);color:#fff;border:none;border-radius:10px;padding:13px 26px;
+    font-weight:700;font-size:15px;cursor:pointer;transition:.15s;
+  }
+  .btn-eval:disabled{background:#d7c3b3;cursor:not-allowed;}
+  .btn-eval:not(:disabled):hover{filter:brightness(.96);}
+  .cta-note{font-size:12px;color:var(--muted);}
+
+  .ruleline{font-size:11.5px;color:var(--muted);padding:0 20px 16px;}
+  .footer-note{font-size:12.5px;color:var(--muted);margin-top:16px;text-align:center;}
+
+  .status{font-size:13px;margin-top:10px;color:var(--muted);}
+  .status.err{color:var(--red);font-weight:600;}
+
+  /* ---------- Verdict page ---------- */
+  #verdict{display:none;}
+  .banner{
+    border-radius:14px;padding:22px 24px;color:#fff;display:flex;align-items:center;
+    justify-content:space-between;gap:16px;flex-wrap:wrap;
+  }
+  .banner.approve{background:var(--green);}
+  .banner.conditional{background:var(--amber);}
+  .banner.disapprove{background:var(--red);}
+  .banner .v-word{font-size:26px;font-weight:800;letter-spacing:.5px;}
+  .banner .v-sub{font-size:13px;opacity:.9;margin-top:2px;}
+  .banner .v-score{font-size:34px;font-weight:800;text-align:right;line-height:1;}
+  .banner .v-score small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:3px;}
+
+  .section{background:#fff;border:1px solid var(--grey-line);border-radius:12px;padding:18px 20px;margin-top:16px;}
+  .section h3{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--navy);}
+
+  .gates{display:flex;gap:10px;flex-wrap:wrap;}
+  .pill{border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;border:1px solid;}
+  .pill.pass{color:#0a6e3d;border-color:#bce6cd;background:#eafaf1;}
+  .pill.fail{color:#9e2329;border-color:#f0c0c3;background:#fdeced;}
+  .pill.flag{color:#8a6100;border-color:#f0dca8;background:#fdf6e3;}
+  .pill .dot{width:8px;height:8px;border-radius:50%;}
+  .pill.pass .dot{background:var(--green);}
+  .pill.fail .dot{background:var(--red);}
+  .pill.flag .dot{background:var(--amber);}
+  .pill small{font-weight:500;color:var(--muted);}
+
+  table.scores{width:100%;border-collapse:collapse;font-size:14px;}
+  table.scores th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--grey-line);}
+  table.scores td{padding:10px 8px;border-bottom:1px solid #eef1f6;vertical-align:top;}
+  .crit-name{font-weight:600;}
+  .crit-name .heavy{display:inline-block;font-size:10px;color:var(--navy);background:#e6f6fd;border:1px solid #c5ebfa;border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:middle;font-weight:700;letter-spacing:.3px;}
+  .bar{height:7px;background:#eef1f6;border-radius:4px;width:90px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:8px;}
+  .bar > i{display:block;height:100%;background:var(--cyan);}
+  .reason{color:var(--muted);font-size:13px;}
+  .pts{font-weight:700;color:var(--navy);white-space:nowrap;}
+
+  .why{font-size:14.5px;color:var(--ink);}
+  .cond{border-left:4px solid var(--amber);background:#fdf9ef;padding:12px 14px;border-radius:8px;font-size:14px;}
+  .cond b{color:#8a6100;}
+  .compet{font-size:13.5px;color:var(--muted);}
+  .checkpoint{font-size:13px;color:var(--muted);border-top:1px dashed var(--grey-line);padding-top:12px;margin-top:16px;}
+
+  .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .btn-ghost{background:#fff;border:1px solid var(--grey-line);color:var(--navy);border-radius:9px;padding:11px 18px;font-weight:600;font-size:14px;cursor:pointer;}
+  .btn-ghost:hover{border-color:var(--cyan);}
+  .btn-pdf{background:var(--orange);color:#fff;border:none;}
+  .btn-pdf:hover{filter:brightness(.96);}
+
+  @media(max-width:620px){.grid{grid-template-columns:1fr;}.banner .v-score{text-align:left;}}
+
+  /* ---------- Print / PDF ---------- */
+  @media print{
+    header.app,.actions,.no-print{display:none !important;}
+    body{background:#fff;}
+    .wrap{max-width:100%;padding:0;}
+    .section,.banner{break-inside:avoid;box-shadow:none;}
+    @page{margin:14mm;}
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="wordmark">MSC <span class="bar">·</span> <span>SIA</span> Opportunity Intelligence Engine</div>
+  <div class="header-tag">Internal decision aid</div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===================== INPUT VIEW ===================== -->
+  <div id="input">
+    <p class="lede">Paste a funding call, upload a PDF, or pull one from a URL. Add the <strong>country</strong> and <strong>deal size</strong>, and get an <strong>Approve / Conditional / Disapprove</strong> verdict against SIA's rules.</p>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="paste">Paste text</button>
+        <button class="tab" data-tab="pdf">Upload PDF</button>
+        <button class="tab" data-tab="url">From URL</button>
+      </div>
+
+      <div class="panel active" data-panel="paste">
+        <textarea id="srcText" placeholder="Paste the funding call / RFP text here…"></textarea>
+      </div>
+
+      <div class="panel" data-panel="pdf">
+        <div class="drop" id="pdfDrop" tabindex="0" role="button" aria-label="Upload PDF">
+          <div><strong>Drop a PDF here</strong> or click to choose</div>
+          <div class="hint">Reads text-based PDFs in your browser. Scanned/image PDFs won't extract — paste the text instead.</div>
+        </div>
+        <input type="file" id="pdfInput" accept="application/pdf" style="display:none" />
+        <div class="status" id="pdfStatus"></div>
+      </div>
+
+      <div class="panel" data-panel="url">
+        <div class="url-row">
+          <input type="url" id="urlInput" placeholder="https://funder.org/grant-call…" />
+          <button class="btn-cyan" id="urlFetch">Fetch page</button>
+        </div>
+        <div class="hint">The page text is fetched and read for you. Nothing is judged by AI — your rules decide.</div>
+        <div class="status" id="urlStatus"></div>
+      </div>
+
+      <!-- Required + optional fields -->
+      <div class="fields">
+        <div class="fields-title">Opportunity details</div>
+        <div class="grid">
+          <div class="field">
+            <label>Primary country <span class="req">*required</span></label>
+            <input type="text" id="fCountry" placeholder="e.g. Kenya, India, Côte d'Ivoire" />
+          </div>
+          <div class="field">
+            <label>Deal size, USD <span class="req">*required</span></label>
+            <input type="number" id="fSize" placeholder="e.g. 250000" min="0" />
+          </div>
+          <div class="field">
+            <label>Funder <span class="opt">(optional, improves scoring)</span></label>
+            <input type="text" id="fFunder" placeholder="e.g. Gates Foundation, FSD Africa" />
+          </div>
+          <div class="field">
+            <label>Sector / sub-sector <span class="opt">(optional)</span></label>
+            <input type="text" id="fSector" placeholder="e.g. insurtech, digital ID, agri-advisory" />
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn-eval" id="evalBtn" disabled>Evaluate opportunity</button>
+        <span class="cta-note" id="ctaNote">Add country and deal size to evaluate.</span>
+      </div>
+      <div class="ruleline">Rules version 2.0 · governed by SIA_Opportunity_Rules.md · calibrated on SIA Capability Statement + Innovation Funding Landscape</div>
+    </div>
+
+    <p class="footer-note">Decision aid only. A SIA lead signs off before any bid decision.</p>
+  </div>
+
+  <!-- ===================== VERDICT VIEW ===================== -->
+  <div id="verdict">
+    <div class="banner" id="vBanner">
+      <div>
+        <div class="v-word" id="vWord">—</div>
+        <div class="v-sub" id="vSub"></div>
+      </div>
+      <div class="v-score" id="vScore">—<small>weighted /100</small></div>
+    </div>
+
+    <div class="section">
+      <h3>Hard gates</h3>
+      <div class="gates" id="vGates"></div>
+    </div>
+
+    <div class="section" id="scoreSection">
+      <h3>Scored criteria</h3>
+      <table class="scores">
+        <thead><tr><th>Criterion</th><th>Score</th><th>Points</th><th>Reason</th></tr></thead>
+        <tbody id="vScores"></tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <h3>Why</h3>
+      <div class="why" id="vWhy"></div>
+      <div id="vCondWrap" style="margin-top:14px;display:none;">
+        <div class="cond" id="vCond"></div>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="compet" id="vCompet"></div>
+      </div>
+      <div class="checkpoint">Decision aid only. A SIA lead must sign off before this informs a bid decision.</div>
+    </div>
+
+    <div class="actions no-print">
+      <button class="btn-ghost btn-pdf" onclick="window.print()">Export PDF</button>
+      <button class="btn-ghost" id="copyBtn">Copy summary</button>
+      <button class="btn-ghost" id="newBtn">New evaluation</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+/* =========================================================
+   RULES ENGINE — mirrors SIA_Opportunity_Rules.md v2.0
+   Edit this CONFIG block to change the rules.
+   ========================================================= */
+const CONFIG = {
+  minSize: 50000,
+
+  officeCountries: ["india","bangladesh","indonesia","kenya","uganda","singapore","senegal","united kingdom","uk","philippines","vietnam","new delhi","lucknow","patna","hyderabad","dhaka","jakarta","nairobi","kampala","dakar"],
+
+  pastDeliveryHints: ["nepal","sri lanka","pakistan","myanmar","cambodia","nigeria","ghana","tanzania","rwanda","ethiopia","zambia","mozambique","cote d'ivoire","côte d'ivoire","ivory coast","madagascar","malawi","waemu","west africa","east africa","south asia","southeast asia","south east asia","latin america","mena","pacific","sub-saharan","ssa"],
+
+  fcraFlags: ["fcra","foreign contribution regulation","foreign contribution (regulation)"],
+  nonprofitOnlyFlags: ["must be a registered non-profit","ngo only","non-profit only","registered charity required","501(c)(3)"],
+
+  // Criterion weights
+  weights: { theme:28, sector:28, funder:22, compet:22 },
+
+  knownFunders: ["gates","bill & melinda gates","metlife","j.p. morgan","jp morgan","jpmorgan","dell","omidyar","world bank","ifc","uncdf","adb","asian development bank","fcdo","sida","giz"],
+  netNewFunders: ["idrc","mastercard foundation","mastercard center","gsma","pjmf","mcgovern","co-develop","afd","proparco","fsd africa","rockefeller","wellcome","global fund","gca","global center on adaptation","adaptation fund","afdb","african development bank","ifad","grand challenges","visa foundation","flourish","gftn","schmidt","mozilla","humanity ai","shell foundation","ikea foundation","ciff","unep","undp","swiss re","bii","british international","skoll","draper richards","mulago","mackenzie scott","yield giving","paypal","norrsken","small foundation"],
+
+  themeStrong: ["accelerator","innovation lab","challenge fund","hackathon","investment bureau","fintech bureau","centre of excellence","center of excellence","market creation","incubator","ecosystem","cohort","venture building","innovation fund"],
+  themeAdjacent: ["landscaping","landscape study","investment readiness","technical assistance","blended finance","ecosystem research","diagnostic"],
+
+  sectorCore: ["inclusive finance","fintech","financial inclusion","digital agriculture","agritech","agri-advisory","dpi","digital public infrastructure","digital id","msme","sme","enterprise","climate","health","ai-for-development","ai for development","gender","women","financial health","payments","insurtech","insurance","g2p","digital health"],
+
+  crowded: ["climate adaptation","adaptation","resilience","digital payments","payments rails","ai-for-development","ai for development","climate-smart agriculture","landscaping","ecosystem research"],
+  whitespace: ["insurtech","inclusive insurance","decarbonisation","decarbonization","mitigation","frontline-worker","frontline worker","data exchange","consent","embedded finance","gig finance","g2p","digital govt","digital government"],
+
+  // peers for competition note
+  peers: ["bfa global","catalyst fund","dalberg","genesis analytics","village capital","technoserve","meda","accion","mercy corps","villgro","mest","co-creation hub","cchub","ihub","afrilabs","briter","60 decibels"],
+  capitalDeployFlags: ["deploy capital","equity investment","venture fund","fund manager","downstream capital","make investments","invest in startups","provide equity"]
+};
+
+const has = (txt, arr) => arr.some(k => txt.includes(k));
+const firstHit = (txt, arr) => arr.find(k => txt.includes(k)) || null;
+
+function evaluate(input){
+  const { text, country, size, funder, sector } = input;
+  const blob = (text + " " + funder + " " + sector + " " + country).toLowerCase();
+  const countryL = country.toLowerCase().trim();
+
+  // ---------- GATES ----------
+  const gates = [];
+
+  // Gate 1 — FCRA / non-profit-only
+  let g1 = {name:"FCRA / for-profit", state:"pass", reason:"No FCRA or non-profit-only requirement detected."};
+  if (has(blob, CONFIG.fcraFlags)) { g1 = {name:"FCRA", state:"fail", reason:"Requires Indian FCRA registration — MSC does not take FCRA projects."}; }
+  else if (has(blob, CONFIG.nonprofitOnlyFlags)) { g1 = {name:"For-profit eligibility", state:"flag", reason:"May require a non-profit lead — verify MSC eligibility."}; }
+  gates.push(g1);
+
+  // Gate 2 — size
+  let g2;
+  if (!size || isNaN(size)) g2 = {name:"Deal size", state:"flag", reason:"No value entered — confirm before proceeding."};
+  else if (size < CONFIG.minSize) g2 = {name:"Deal size", state:"fail", reason:`USD ${Number(size).toLocaleString()} is below the USD ${CONFIG.minSize.toLocaleString()} floor.`};
+  else g2 = {name:"Deal size", state:"pass", reason:`USD ${Number(size).toLocaleString()} clears the USD ${CONFIG.minSize.toLocaleString()} floor.`};
+  gates.push(g2);
+
+  // Gate 3 — geography
+  let g3;
+  const isOffice = CONFIG.officeCountries.some(c => countryL.includes(c));
+  const isPast = CONFIG.pastDeliveryHints.some(c => countryL.includes(c)) || CONFIG.pastDeliveryHints.some(c => blob.includes(c));
+  if (isOffice) g3 = {name:"Geography", state:"pass", reason:`${country} is an MSC office country.`};
+  else if (isPast) g3 = {name:"Geography", state:"pass", reason:`${country} is within MSC's past-delivery footprint.`};
+  else g3 = {name:"Geography", state:"fail", reason:`No MSC office or clear past delivery in ${country}.`};
+  gates.push(g3);
+
+  const failed = gates.find(g => g.state === "fail");
+
+  // ---------- If a gate fails → auto-disapprove ----------
+  if (failed){
+    return {
+      verdict:"DISAPPROVE", band:"disapprove", score:0, gates, scores:null,
+      why:`Auto-disapprove: ${failed.reason} A hard gate failure stops evaluation regardless of fit.`,
+      condition:null,
+      compet:competNote(blob)
+    };
+  }
+
+  // ---------- SCORED CRITERIA ----------
+  const scores = [];
+
+  // C1 theme
+  let c1 = 1, c1r = "Tangential to SIA's instruments.";
+  if (has(blob, CONFIG.themeStrong)) { c1 = 5; c1r = `Core SIA instrument detected (${firstHit(blob,CONFIG.themeStrong)}).`; }
+  else if (has(blob, CONFIG.themeAdjacent)) { c1 = 3; c1r = `Adjacent to SIA's work (${firstHit(blob,CONFIG.themeAdjacent)}).`; }
+  else { c1 = 0; c1r = "No innovation-ecosystem angle found in the text."; }
+  scores.push({key:"theme", name:"SIA theme alignment", heavy:true, score:c1, reason:c1r});
+
+  // C2 sector
+  let c2 = 1, c2r = "At the edge of MSC's sectors.";
+  const sectorHit = firstHit(blob, CONFIG.sectorCore);
+  if (sectorHit) { c2 = 5; c2r = `Core MSC vertical (${sectorHit}).`; }
+  else { c2 = 0; c2r = "Outside MSC's stated sectors."; }
+  scores.push({key:"sector", name:"MSC sector fit", heavy:true, score:c2, reason:c2r});
+
+  // C3 funder
+  let c3 = 1, c3r = "Funder not in SIA's known or mapped lists.";
+  const fblob = (funder + " " + text).toLowerCase();
+  if (has(fblob, CONFIG.knownFunders)) { c3 = 5; c3r = `Known SIA funder (${firstHit(fblob,CONFIG.knownFunders)}).`; }
+  else if (has(fblob, CONFIG.netNewFunders)) { c3 = 3; c3r = `Mapped net-new funder (${firstHit(fblob,CONFIG.netNewFunders)}) — warm, addressable.`; }
+  else if (!funder.trim()) { c3 = 1; c3r = "No funder named — relationship strength unknown."; }
+  scores.push({key:"funder", name:"Funder relationship", heavy:false, score:c3, reason:c3r});
+
+  // C4 competition / white-space
+  let c4 = 3, c4r = "Mixed field — some SIA differentiation likely.";
+  const needsCapital = has(blob, CONFIG.capitalDeployFlags);
+  const inWhitespace = has(blob, CONFIG.whitespace);
+  const inCrowded = has(blob, CONFIG.crowded);
+  if (needsCapital) { c4 = 0; c4r = "Mandate appears to need downstream capital deployment — outside SIA's model."; }
+  else if (inWhitespace && !inCrowded) { c4 = 5; c4r = `White-space sub-sector (${firstHit(blob,CONFIG.whitespace)}) where SIA can lead.`; }
+  else if (inCrowded && !inWhitespace) { c4 = 1; c4r = `Crowded sub-sector (${firstHit(blob,CONFIG.crowded)}) — strong peers already active.`; }
+  else if (inWhitespace && inCrowded) { c4 = 3; c4r = "Mix of crowded and white-space signals."; }
+  scores.push({key:"compet", name:"Competition & white-space", heavy:false, score:c4, reason:c4r});
+
+  // weighted total
+  let total = 0;
+  scores.forEach(s => { s.pts = Math.round((s.score/5) * CONFIG.weights[s.key]); total += s.pts; });
+
+  let verdict, band;
+  if (total >= 70) { verdict = "APPROVE"; band = "approve"; }
+  else if (total >= 45) { verdict = "CONDITIONAL"; band = "conditional"; }
+  else { verdict = "DISAPPROVE"; band = "disapprove"; }
+
+  // why + condition
+  const heavyAvg = (scores[0].score + scores[1].score)/2;
+  let why = `${verdict}. SIA theme alignment and sector fit average ${heavyAvg.toFixed(1)}/5, with funder relationship and competitive positioning weighing in for a total of ${total}/100. `;
+  if (band==="approve") why += "Strong fit across the heavyweight criteria — recommend pursuing.";
+  else if (band==="conditional") why += "Workable, but a named gap should be closed before committing.";
+  else why += "The fit is too weak across core criteria — recommend passing.";
+
+  let condition = null;
+  if (band==="conditional"){
+    const weakest = [...scores].sort((a,b)=>a.score-b.score)[0];
+    const map = {
+      theme:"Reframe the scope around a clear SIA instrument (lab, accelerator, challenge fund, or bureau).",
+      sector:"Confirm the mandate sits in a core MSC vertical, or bring a sector partner.",
+      funder:"Secure a warm introduction or co-applicant with an existing relationship to this funder.",
+      compet:"Define a differentiated angle versus closest peers (e.g. BFA Global, Dalberg) or an institutional anchor they lack."
+    };
+    condition = map[weakest.key];
+  }
+
+  return { verdict, band, score:total, gates, scores, why, condition, compet:competNote(blob) };
+}
+
+function competNote(blob){
+  const inWhitespace = has(blob, CONFIG.whitespace);
+  const inCrowded = has(blob, CONFIG.crowded);
+  const peer = firstHit(blob, CONFIG.peers);
+  let pos = inWhitespace && !inCrowded ? "Relatively open sub-sector — room for SIA to lead."
+          : inCrowded ? "Crowded sub-sector — expect strong competition."
+          : "Mixed competitive field.";
+  let peerTxt = peer ? ` Named peer in play: ${peer}.` : " Likely peers: BFA Global / Catalyst Fund, Dalberg.";
+  return pos + peerTxt;
+}
+
+/* =========================================================
+   UI WIRING
+   ========================================================= */
+const $ = id => document.getElementById(id);
+let extractedText = "";
+
+// tabs
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelector(`.panel[data-panel="${t.dataset.tab}"]`).classList.add('active');
+  };
+});
+
+// gating: country + size required
+function checkReady(){
+  const ok = $('fCountry').value.trim() && $('fSize').value.trim();
+  $('evalBtn').disabled = !ok;
+  $('ctaNote').textContent = ok ? "Ready to evaluate." : "Add country and deal size to evaluate.";
+}
+['fCountry','fSize'].forEach(id=>$(id).addEventListener('input',checkReady));
+
+// PDF handling
+const pdfDrop = $('pdfDrop'), pdfInput = $('pdfInput');
+pdfDrop.onclick = ()=>pdfInput.click();
+pdfDrop.onkeydown = e=>{ if(e.key==='Enter'||e.key===' ')pdfInput.click(); };
+pdfDrop.ondragover = e=>{e.preventDefault();pdfDrop.style.borderColor='var(--cyan)';};
+pdfDrop.ondragleave = ()=>pdfDrop.style.borderColor='';
+pdfDrop.ondrop = e=>{e.preventDefault();pdfDrop.style.borderColor='';if(e.dataTransfer.files[0])readPDF(e.dataTransfer.files[0]);};
+pdfInput.onchange = e=>{ if(e.target.files[0]) readPDF(e.target.files[0]); };
+
+async function readPDF(file){
+  const s = $('pdfStatus'); s.className='status'; s.textContent="Reading "+file.name+"…";
+  try{
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+    let txt = "";
+    for(let i=1;i<=pdf.numPages;i++){
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      txt += content.items.map(it=>it.str).join(" ") + "\n";
+    }
+    txt = txt.trim();
+    if(txt.length < 40){ s.className='status err'; s.textContent="Almost no text found — this looks like a scanned PDF. Paste the text instead."; return; }
+    extractedText = txt;
+    $('srcText').value = txt;
+    autofill(txt);
+    s.textContent = `Read ${pdf.numPages} page(s), ${txt.length.toLocaleString()} characters. Detected fields below where possible.`;
+  }catch(err){ s.className='status err'; s.textContent="Couldn't read that PDF. Try pasting the text."; }
+}
+
+// URL fetch via serverless function
+$('urlFetch').onclick = async ()=>{
+  const url = $('urlInput').value.trim();
+  const s = $('urlStatus'); s.className='status';
+  if(!/^https?:\/\//i.test(url)){ s.className='status err'; s.textContent="Enter a full URL starting with https://"; return; }
+  s.textContent="Fetching page…";
+  try{
+    const r = await fetch(`/api/fetch-url?url=${encodeURIComponent(url)}`);
+    const data = await r.json();
+    if(!r.ok || data.error){ s.className='status err'; s.textContent = data.error || "Could not fetch that page. Paste the text instead."; return; }
+    extractedText = data.text;
+    $('srcText').value = data.text;
+    autofill(data.text);
+    s.textContent = `Fetched ${data.text.length.toLocaleString()} characters. Review detected fields below.`;
+  }catch(e){ s.className='status err'; s.textContent="Fetch failed. The page may block access — paste the text instead."; }
+};
+
+// light auto-detect to pre-fill optional fields (never the required ones)
+function autofill(txt){
+  const low = txt.toLowerCase();
+  if(!$('fFunder').value){
+    const f = [...CONFIG.knownFunders, ...CONFIG.netNewFunders].find(k=>low.includes(k));
+    if(f) $('fFunder').value = f.replace(/\b\w/g,c=>c.toUpperCase());
+  }
+  if(!$('fSector').value){
+    const sec = CONFIG.sectorCore.find(k=>low.includes(k));
+    if(sec) $('fSector').value = sec;
+  }
+  checkReady();
+}
+
+// evaluate
+$('evalBtn').onclick = ()=>{
+  const input = {
+    text: $('srcText').value || extractedText || "",
+    country: $('fCountry').value.trim(),
+    size: parseFloat($('fSize').value),
+    funder: $('fFunder').value.trim(),
+    sector: $('fSector').value.trim()
+  };
+  render(evaluate(input));
+};
+
+function render(res){
+  $('input').style.display='none';
+  $('verdict').style.display='block';
+  window.scrollTo(0,0);
+
+  $('vBanner').className = 'banner '+res.band;
+  $('vWord').textContent = res.verdict;
+  $('vScore').innerHTML = res.score + '<small>weighted /100</small>';
+  $('vSub').textContent = res.band==='approve' ? 'Strong fit — recommend pursuing'
+    : res.band==='conditional' ? 'Workable with one gap closed'
+    : 'Recommend passing';
+
+  // gates
+  $('vGates').innerHTML = res.gates.map(g=>`
+    <div class="pill ${g.state}"><span class="dot"></span>${g.name}: ${g.state.toUpperCase()}<small>${g.reason}</small></div>`).join('');
+
+  // scores
+  if(res.scores){
+    $('scoreSection').style.display='block';
+    $('vScores').innerHTML = res.scores.map(s=>`
+      <tr>
+        <td class="crit-name">${s.name}${s.heavy?'<span class="heavy">HEAVY</span>':''}</td>
+        <td><span class="bar"><i style="width:${s.score/5*100}%"></i></span>${s.score}/5</td>
+        <td class="pts">${s.pts} pts</td>
+        <td class="reason">${s.reason}</td>
+      </tr>`).join('');
+  } else {
+    $('scoreSection').style.display='none';
+  }
+
+  $('vWhy').textContent = res.why;
+  if(res.condition){ $('vCondWrap').style.display='block'; $('vCond').innerHTML = '<b>Pursue only if:</b> '+res.condition; }
+  else $('vCondWrap').style.display='none';
+  $('vCompet').textContent = res.compet;
+
+  window.__lastRes = res;
+}
+
+// copy summary
+$('copyBtn').onclick = ()=>{
+  const r = window.__lastRes; if(!r) return;
+  let t = `SIA Opportunity Verdict: ${r.verdict} (${r.score}/100)\n\n`;
+  t += "Gates:\n"+r.gates.map(g=>`- ${g.name}: ${g.state.toUpperCase()} — ${g.reason}`).join("\n")+"\n\n";
+  if(r.scores){ t += "Scores:\n"+r.scores.map(s=>`- ${s.name}: ${s.score}/5 (${s.pts} pts) — ${s.reason}`).join("\n")+"\n\n"; }
+  t += "Why: "+r.why+"\n";
+  if(r.condition) t += "Condition: "+r.condition+"\n";
+  t += "\n"+r.compet+"\n\nDecision aid only — SIA lead signs off before any bid decision.";
+  navigator.clipboard.writeText(t).then(()=>{ $('copyBtn').textContent="Copied"; setTimeout(()=>$('copyBtn').textContent="Copy summary",1500); });
+};
+
+// new
+$('newBtn').onclick = ()=>{ $('verdict').style.display='none'; $('input').style.display='block'; window.scrollTo(0,0); };
+
+checkReady();
+</script>
+</body>
+</html>
